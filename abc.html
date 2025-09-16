@@ -1,0 +1,515 @@
+
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Crack</title>
+<style>
+  /* Reset */
+  :root{
+    --green-1: #00ff99;
+    --green-2: #06c47a;
+    --glass: rgba(255,255,255,0.04);
+    --card-bg: rgba(3,30,20,0.55);
+    --card-border: rgba(0,255,153,0.06);
+    --muted: rgba(255,255,255,0.7);
+    --pill: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;background:#000;color:#fff;-webkit-font-smoothing:antialiased}
+  /* Video background */
+  .bg-video{position:fixed;inset:0;z-index:0;overflow:hidden}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:brightness(0.42) contrast(1.05);}
+  .bg-dim{position:fixed;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.55));z-index:1}
+  /* App container */
+  .app{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column}
+  /* Top status + header */
+  .statusbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:8px 18px;color:#cfeedd}
+  .brand{
+    display:flex;align-items:center;gap:12px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:12px;
+    background:linear-gradient(180deg,var(--green-1),var(--green-2));
+    display:flex;align-items:center;justify-content:center;color:#022;font-weight:900;font-size:18px;box-shadow:0 6px 20px rgba(0,0,0,0.6);
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .brand .title{font-size:20px;font-weight:900;color:var(--green-1);letter-spacing:0.6px}
+  .brand .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .right-status{font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:center;}
+  /* main layout */
+  .wrap{display:flex;gap:18px;padding:14px 18px 90px 18px;align-items:flex-start}
+  /* left column */
+  .left{flex:1;min-width:280px}
+  .search-bar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .search{
+    flex:1;background:linear-gradient(180deg, rgba(0,0,0,0.36), rgba(255,255,255,0.02));
+    border-radius:12px;padding:12px 14px;border:1px solid rgba(255,255,255,0.03);display:flex;gap:10px;align-items:center;
+  }
+  .search input{flex:1;background:transparent;border:none;color:#fff;font-size:14px;outline:none}
+  .favorite{padding:10px 12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:#cfeedd}
+  /* stats card */
+  .stats{
+    margin-bottom:12px;
+    background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.25));
+    border-radius:16px;padding:14px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(0,0,0,0.6)
+  }
+  .stats-grid{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .stat{flex:1;text-align:center;padding:8px}
+  .stat .num{font-weight:900;font-size:20px;color:var(--green-1)}
+  .stat .label{font-size:12px;color:var(--muted)}
+  /* app card */
+  .app-card{
+    border-radius:14px;padding:14px;margin-bottom:12px;background:linear-gradient(180deg, rgba(6,40,22,0.7), rgba(0,0,0,0.25));
+    border:1px solid rgba(0,255,153,0.06);box-shadow:0 12px 30px rgba(0,0,0,0.6)
+  }
+  .app-card .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .app-meta{display:flex;align-items:center;gap:12px}
+  .thumb{width:62px;height:62px;border-radius:12px;background:linear-gradient(180deg,var(--green-1),var(--green-2));display:flex;align-items:center;justify-content:center;color:#002;font-weight:900}
+  .app-info .name{font-weight:900;font-size:18px}
+  .app-info .meta{font-size:13px;color:var(--muted);margin-top:6px}
+  .start{background:var(--green-1);border:none;color:#002;padding:10px 14px;border-radius:12px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.6)}
+  .pill{background:var(--pill);padding:6px 10px;border-radius:999px;color:#cfeedd;font-weight:700;border:1px solid rgba(255,255,255,0.03);font-size:13px}
+  /* right column */
+  .right{width:360px;flex-shrink:0}
+  .panel{
+    background:linear-gradient(180deg, rgba(6,40,22,0.92), rgba(0,0,0,0.45));
+    border-radius:14px;padding:12px;margin-bottom:14px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 12px 30px rgba(0,0,0,0.6)
+  }
+  .panel h3{margin:6px 0 12px 0;color:var(--green-1);font-size:16px;font-weight:900}
+  .control{display:flex;align-items:center;justify-content:space-between;padding:12px 8px;border-radius:10px;margin-bottom:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.02)}
+  .control .left{display:flex;gap:10px;align-items:center}
+  .control .label{font-weight:800}
+  .control .desc{font-size:13px;color:var(--muted)}
+  /* nice toggle using checkbox */
+  .switch{position:relative;width:56px;height:30px;background:rgba(255,255,255,0.06);border-radius:30px;border:1px solid rgba(255,255,255,0.02);cursor:pointer;flex-shrink:0}
+  .switch input{display:none}
+  .knob{position:absolute;top:3px;left:4px;width:24px;height:24px;border-radius:50%;background:#071;box-shadow:0 6px 18px rgba(0,0,0,0.6);transition:all .18s}
+  .switch.on{background:linear-gradient(90deg,var(--green-1),var(--green-2))}
+  .switch.on .knob{left:28px;background:#fff}
+  /* footer nav */
+  .bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:flex;gap:10px;z-index:30}
+  .btn-nav{background:linear-gradient(180deg,var(--green-1),var(--green-2));padding:8px 14px;border-radius:12px;color:#002;font-weight:900;text-decoration:none;border:none;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,0.6)}
+  /* crosshair (hidden by default) */
+  .crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:999;display:none}
+  .crosshair svg{width:120px;height:120px;opacity:0.95}
+  /* login overlay */
+  .login-overlay{position:fixed;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.7));z-index:80;display:flex;align-items:center;justify-content:center}
+  .login-card{width:360px;background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.2));border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 20px 50px rgba(0,0,0,0.7)}
+  .login-card h2{color:var(--green-1);margin:0 0 8px 0}
+  .login-card p{color:var(--muted);margin:0 0 12px 0}
+  .login-card input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#fff;margin-bottom:8px}
+  .login-card .btn{width:100%;padding:12px;border-radius:10px;border:none;background:var(--green-1);color:#012;font-weight:900;cursor:pointer}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px}
+  /* small controls row */
+  .controls-row{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+  .small-btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.35);color:#cfeedd;cursor:pointer}
+  /* responsive */
+  @media (max-width:1000px){ .wrap{flex-direction:column;padding-bottom:120px}.right{width:auto} .brand .title{font-size:18px} .login-card{width:92%} }
+</style>
+</head>
+<body>
+  <!-- Video background: place snaptik_7533218429294169350_v2.mp4 in same folder -->
+  <div class="bg-video" aria-hidden="true">
+    <video id="bgvid" autoplay muted loop playsinline src="snaptik_7533218429294169350_v2.mp4"></video>
+  </div>
+  <div class="bg-dim" aria-hidden="true"></div>
+
+  <div class="app" role="application" aria-label="DucTien">
+    <!-- top -->
+    <div class="statusbar">
+      <div class="brand">
+        <div class="logo">DT</div>
+        <div>
+          <div class="title">DucTien</div>
+          <div class="sub">Nhanh · An toàn · Ổn định</div>
+        </div>
+      </div>
+      <div class="right-status">
+        <div id="timeEl">🔋 38% • 📶 • --:--</div>
+      </div>
+    </div>
+
+    <!-- main -->
+    <div class="wrap">
+      <div class="left">
+        <!-- search row -->
+        <div class="search-bar">
+          <div class="search" role="search" aria-label="Tìm ứng dụng">
+            <svg width="18" height="18" viewBox="0 0 24 24" style="opacity:0.9"><path fill="#cfeedd" d="M9.5 3A6.5 6.5 0 1 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0-2A8.5 8.5 0 1 0 18 9.5 8.5 8.5 0 0 0 9.5 1z"/><path fill="#cfeedd" d="M20.71 20.29L15.4 15c.4-.9.63-1.91.63-2.94A8.01 8.01 0 0 0 7.99 3 8 8 0 0 0 0 11.06 8 8 0 0 0 8 19.06a8.01 8.01 0 0 0 5.06-1.86l5.31 5.31 2.34-2.34z"/></svg>
+            <input id="search" placeholder="Tìm ứng dụng... (ấn / để focus)">
+          </div>
+          <button class="favorite" id="favBtn">Yêu Thích</button>
+        </div>
+
+        <!-- small filter pills -->
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <div class="pill">Min</div>
+          <div class="pill">Max</div>
+          <div class="pill">Xoá lọc</div>
+          <div class="pill">Cài đặt</div>
+        </div>
+
+        <!-- stats -->
+        <div class="stats" role="region" aria-label="Thông kê">
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="label">Ứng dụng</div>
+              <div class="num">2</div>
+            </div>
+            <div class="stat">
+              <div class="label">Favorites</div>
+              <div class="num">0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Lượt chạy</div>
+              <div class="num">1</div>
+            </div>
+            <div class="stat">
+              <div class="label">Lần gần nhất</div>
+              <div style="font-weight:900;color:#cfeedd">07:16:27<br>8/9/2025</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- app cards -->
+        <div class="app-card" aria-labelledby="app1-title">
+          <div class="row">
+            <div class="app-meta">
+              <div class="thumb" aria-hidden="true">FF</div>
+              <div class="app-info">
+                <div id="app1-title" class="name">Free Fire <span class="pill" style="margin-left:8px">FPS</span></div>
+                <div class="meta">Super game optimization • FPS <span class="pill">0</span> • Ping <span class="pill">0ms</span></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <div style="color:var(--muted)">0 sessions</div>
+              <button class="start" onclick="toast('Bắt đầu Free Fire (mô phỏng)')">Bắt đầu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card" aria-labelledby="app2-title">
+          <div class="row">
+            <div class="app-meta">
+              <div class="thumb" aria-hidden="true">FM</div>
+              <div class="app-info">
+                <div id="app2-title" class="name">Free Fire MAX <span class="pill" style="margin-left:8px">Sensi</span></div>
+                <div class="meta">Enhanced experience • 1 sessions</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <div style="color:var(--muted)">1 sessions</div>
+              <button class="start" onclick="toast('Bắt đầu Free Fire MAX (mô phỏng)')">Bắt đầu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- bottom placeholder (space) -->
+        <div style="height:22px"></div>
+      </div>
+
+      <!-- right column: panels -->
+      <div class="right">
+        <!-- Optimizer panel -->
+        <div class="panel" role="region" aria-label="Optimizer">
+          <h3>Optimizer <span style="float:right;color:var(--muted);font-size:13px">Âm thanh: ON</span></h3>
+
+          <div class="control" aria-label="Optimizer">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfeedd">IG</div>
+              <div>
+                <div class="label">Optimizer</div>
+                <div class="desc">Bật tối ưu hoá hệ thống</div>
+              </div>
+            </div>
+            <div class="switch" data-key="optimizer" role="switch" aria-checked="false" onclick="toggleSwitch(this)">
+              <div class="knob"></div>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfeedd">⚡</div>
+              <div>
+                <div class="label">Sensitivity Boost</div>
+                <div class="desc">Tăng độ nhạy mượt</div>
+              </div>
+            </div>
+            <div class="switch" data-key="sensitivity" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfeedd">TS</div>
+              <div>
+                <div class="label">Touch Screen</div>
+                <div class="desc">Cải thiện cảm ứng</div>
+              </div>
+            </div>
+            <div class="switch" data-key="touch" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfeedd">🔊</div>
+              <div>
+                <div class="label">UI Sounds</div>
+                <div class="desc">Tắt/bật âm thanh</div>
+              </div>
+            </div>
+            <div class="switch" data-key="sound" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+        </div>
+
+        <!-- Combat Macros panel -->
+        <div class="panel" role="region" aria-label="Combat Macros">
+          <h3>Combat Macros</h3>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:900;color:#cfeedd">AL</div>
+              <div>
+                <div class="label">AimLock</div>
+                <div class="desc">Auto-aim assist</div>
+              </div>
+            </div>
+            <div class="switch" data-key="aimlock" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:900;color:#cfeedd">RC</div>
+              <div>
+                <div class="label">Smooth view sys</div>
+                <div class="desc">Range smooth view</div>
+              </div>
+            </div>
+            <div class="switch" data-key="smooth" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+          <div class="control">
+            <div class="left">
+              <div style="width:44px;height:44;border-radius:10px;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:900;color:#cfeedd">QS</div>
+              <div>
+                <div class="label">Head Scope</div>
+                <div class="desc">Faster scope head</div>
+              </div>
+            </div>
+            <div class="switch" data-key="headscope" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+        </div>
+
+        <!-- DPI + controls -->
+        <div class="panel" role="region" aria-label="DPI">
+          <h3>DPI START</h3>
+          <div class="control">
+            <div class="left"><div class="label">DPI 1</div><div class="desc">Low</div></div>
+            <div class="pill">Low</div>
+          </div>
+          <div class="control">
+            <div class="left"><div class="label">DPI 2</div><div class="desc">Mid</div></div>
+            <div class="pill">Mid</div>
+          </div>
+          <div class="control">
+            <div class="left"><div class="label">DPI 3</div><div class="desc">High</div></div>
+            <div class="pill">High</div>
+          </div>
+
+          <div style="height:10px"></div>
+
+          <div class="control">
+            <div class="left">
+              <div class="label">Show Crosshair</div>
+              <div class="desc">Hiển thị tâm ảo giữa màn hình</div>
+            </div>
+            <div class="switch" id="cross-switch" data-key="cross" onclick="toggleSwitch(this)"><div class="knob"></div></div>
+          </div>
+
+          <div style="height:10px"></div>
+
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="small-btn" onclick="toast('CPU — Ultra Boost (mô phỏng)')">CPU — Ultra Boost</button>
+            <button class="small-btn" onclick="toast('Admin (mô phỏng)')">Admin</button>
+          </div>
+
+          <div class="controls-row">
+            <button class="small-btn" onclick="doLogout()">Đăng xuất</button>
+            <button class="small-btn" onclick="doReset()">Reset</button>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- crosshair element -->
+    <div class="crosshair" id="crosshair">
+      <!-- simple crosshair svg -->
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="18" stroke="#ff5252" stroke-width="3" fill="none" />
+        <path d="M50 12 L50 28" stroke="#ff5252" stroke-width="3" stroke-linecap="round"/>
+        <path d="M50 72 L50 88" stroke="#ff5252" stroke-width="3" stroke-linecap="round"/>
+        <path d="M12 50 L28 50" stroke="#ff5252" stroke-width="3" stroke-linecap="round"/>
+        <path d="M72 50 L88 50" stroke="#ff5252" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- bottom nav (optional quick links) -->
+    <div class="bottom-nav" role="navigation" aria-label="Điều hướng">
+      <button class="btn-nav" onclick="scrollToTop()">Home</button>
+      <button class="btn-nav" onclick="scrollToPanel('optimizer')">Optimizer</button>
+      <button class="btn-nav" onclick="scrollToPanel('macros')">Macros</button>
+      <button class="btn-nav" onclick="scrollToPanel('dpi')">DPI</button>
+      <button class="btn-nav" onclick="scrollToTop();toast('Info (mô phỏng)')">Info</button>
+    </div>
+
+    <!-- login overlay -->
+    <div class="login-overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-label="Đăng nhập">
+      <div class="login-card">
+        <h2>Đăng nhập key</h2>
+        <p>Nhập key đã được cấp để tiếp tục</p>
+        <input id="loginKey" placeholder="Nhập key (hoặc dùng dev / 2006 cho tài khoản)" />
+        <input id="loginPass" placeholder="Mật khẩu (2006)" type="password"/>
+        <button class="btn" onclick="doLogin()">Đăng nhập</button>
+        <div class="hint">Tài khoản mẫu: <strong>dev</strong> — Mật khẩu: <strong>2006</strong></div>
+        <div style="height:8px"></div>
+        <div style="display:flex;gap:8px">
+          <button class="small-btn" onclick="document.getElementById('loginOverlay').style.display='none'">Demo (bỏ qua)</button>
+          <button class="small-btn" onclick="alert('Chức năng mua key mô phỏng')">Mua key</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* Utility: small toast */
+function toast(msg){
+  try{
+    if(window._toastEl){ clearTimeout(window._toastTimer); document.body.removeChild(window._toastEl); }
+    const el = document.createElement('div'); el.style.position='fixed'; el.style.left='50%'; el.style.transform='translateX(-50%)'; el.style.bottom='86px';
+    el.style.padding='10px 16px'; el.style.background='rgba(0,0,0,0.7)'; el.style.color='#fff'; el.style.borderRadius='10px'; el.style.zIndex=9999;
+    el.style.boxShadow='0 8px 30px rgba(0,0,0,0.6)'; el.textContent=msg; document.body.appendChild(el);
+    window._toastEl = el; window._toastTimer = setTimeout(()=>{ if(el.parentNode) el.parentNode.removeChild(el); window._toastEl=null }, 2200);
+  }catch(e){}
+}
+
+/* Time display */
+function updateTime(){
+  const el = document.getElementById('timeEl');
+  if(!el) return;
+  const d = new Date(); const hh = String(d.getHours()).padStart(2,'0'); const mm = String(d.getMinutes()).padStart(2,'0');
+  el.textContent = '🔋 38% • 📶 • ' + hh + ':' + mm;
+}
+setInterval(updateTime, 1000); updateTime();
+
+/* Scroll helpers to visually locate panels (approx) */
+function scrollToTop(){ window.scrollTo({top:0,behavior:'smooth'}); }
+function scrollToPanel(name){
+  // find first matching panel heading text
+  const headings = document.querySelectorAll('.panel h3');
+  for(const h of headings){
+    if(h.textContent.toLowerCase().includes(name.toLowerCase())){
+      const top = h.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({top,behavior:'smooth'}); return;
+    }
+  }
+  scrollToTop();
+}
+
+/* Toggle switch behavior: element with class 'switch', dataset.key used for localStorage */
+function toggleSwitch(el){
+  // some calls may pass inner element - find containing .switch
+  if(!el.classList || !el.classList.contains('switch')) el = el.closest('.switch');
+  if(!el) return;
+  el.classList.toggle('on');
+  const k = el.dataset.key || el.id || ('switch_' + Math.random().toString(36).slice(2,7));
+  localStorage.setItem('dax_'+k, el.classList.contains('on') ? '1' : '0');
+  // crosshair special
+  if(k === 'cross' || el.id === 'cross-switch') updateCross();
+  // update ARIA
+  el.setAttribute('aria-checked', el.classList.contains('on') ? 'true' : 'false');
+}
+
+/* Initialize switches from storage */
+document.querySelectorAll('.switch').forEach(s=>{
+  const k = s.dataset.key || s.id;
+  if(k && localStorage.getItem('dax_'+k) === '1'){ s.classList.add('on'); s.setAttribute('aria-checked','true'); }
+});
+
+/* Crosshair control */
+function updateCross(){
+  const cross = document.getElementById('crosshair');
+  const sw = document.querySelector('.switch[data-key="cross"]') || document.getElementById('cross-switch');
+  if(sw && cross){
+    const on = sw.classList.contains('on');
+    cross.style.display = on ? 'block' : 'none';
+    localStorage.setItem('dax_cross', on ? '1' : '0');
+  }
+}
+if(localStorage.getItem('dax_cross') === '1'){
+  const cs = document.querySelector('.switch[data-key="cross"]') || document.getElementById('cross-switch');
+  if(cs) { cs.classList.add('on'); cs.setAttribute('aria-checked','true'); }
+  updateCross();
+}
+
+/* Login behavior */
+function doLogin(){
+  const key = (document.getElementById('loginKey')||{value:''}).value.trim();
+  const pass = (document.getElementById('loginPass')||{value:''}).value.trim();
+  // support dev / 2006 or any non-empty key for demo
+  if( (key.toLowerCase() === 'dt208' && pass === 'dt208') || key.length > 0 || key.toLowerCase() === 'dev' ){
+    document.getElementById('loginOverlay').style.display = 'none';
+    toast('Đăng nhập thành công — chào mừng!');
+  } else {
+    toast('Sai key hoặc mật khẩu');
+  }
+}
+
+/* Logout / Reset */
+function doLogout(){
+  document.getElementById('loginOverlay').style.display = 'flex';
+  toast('Bạn đã đăng xuất (mô phỏng)');
+}
+function doReset(){
+  // clear only our keys
+  Object.keys(localStorage).forEach(k=>{
+    if(k.startsWith('dax_')) localStorage.removeItem(k);
+  });
+  // reset switches visually
+  document.querySelectorAll('.switch').forEach(s=>{ s.classList.remove('on'); s.setAttribute('aria-checked','false'); });
+  updateCross();
+  toast('Đã reset cài đặt (mô phỏng)');
+}
+
+/* Keyboard shortcut to focus search */
+document.addEventListener('keydown', e=>{
+  if(e.key === '/' && document.activeElement.tagName.toLowerCase() !== 'input'){
+    e.preventDefault(); const el = document.getElementById('search'); if(el) el.focus();
+  }
+});
+
+/* Ensure video plays on user gesture on some browsers */
+document.addEventListener('click', function once(){
+  const v = document.getElementById('bgvid'); if(v && v.paused) v.play().catch(()=>{});
+  document.removeEventListener('click', once);
+});
+
+/* Accessibility improvements: add aria-roles for switches */
+document.querySelectorAll('.switch').forEach(s=>{
+  s.setAttribute('role','switch');
+  s.setAttribute('tabindex','0');
+  s.addEventListener('keydown', function(ev){
+    if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); toggleSwitch(this); }
+  });
+});
+
+/* Initial small animations */
+window.addEventListener('load', ()=>{ document.querySelectorAll('.app-card,.panel').forEach((el,i)=>{ el.style.transform='translateY(6px)'; el.style.opacity='0'; setTimeout(()=>{ el.style.transition='all .45s cubic-bezier(.2,.9,.2,1)'; el.style.transform='translateY(0)'; el.style.opacity='1'; }, 120*i) }) });
+</script>
+</body>
+</html>
